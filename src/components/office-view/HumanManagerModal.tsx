@@ -22,6 +22,7 @@ export default function HumanManagerModal({ dept, tasks, agents, onClose }: Huma
   const [managerName, setManagerName] = useState(dept.manager_name || "");
   const [managerEmail, setManagerEmail] = useState(dept.manager_email || "");
   const [avatarUrl, setAvatarUrl] = useState(dept.manager_avatar_url || "");
+  const [ceoAvatarUrl, setCeoAvatarUrl] = useState<string>("");
   const [requireHuman, setRequireHuman] = useState(dept.require_human_approval !== 0);
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -40,6 +41,7 @@ export default function HumanManagerModal({ dept, tasks, agents, onClose }: Huma
       .then((res) => {
         setRole(res.user.role || "admin");
         setUserEmail((res.user.email || "").toLowerCase());
+        setCeoAvatarUrl(res.ceo_avatar_url || "");
       })
       .catch(() => {});
   }, []);
@@ -134,6 +136,7 @@ export default function HumanManagerModal({ dept, tasks, agents, onClose }: Huma
   }
 
   const displayName = managerName.trim() || managerEmail.trim() || `${dept.name} Manager`;
+  const effectiveAvatar = avatarUrl || (!managerEmail.trim() || managerName.trim().toUpperCase() === "CEO" ? ceoAvatarUrl : "");
 
   return (
     <div
@@ -155,9 +158,9 @@ export default function HumanManagerModal({ dept, tasks, agents, onClose }: Huma
           style={{ borderColor: "var(--th-card-border, #334155)" }}
         >
           <div className="flex items-center gap-3.5 min-w-0">
-            {avatarUrl ? (
+            {effectiveAvatar ? (
               <img
-                src={avatarUrl}
+                src={effectiveAvatar}
                 alt={displayName}
                 className="h-14 w-14 rounded-full object-cover border-2 border-blue-500 shrink-0"
               />

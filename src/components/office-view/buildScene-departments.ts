@@ -1,4 +1,4 @@
-import { addCircularPortrait, getCachedAvatarTexture } from "./avatar-texture-cache";
+import { addCircularPortrait, getCachedAvatarTexture, getCeoAvatarUrl } from "./avatar-texture-cache";
 import type { MutableRefObject } from "react";
 import { Container, Graphics, Text, TextStyle, type Application, type Texture } from "pixi.js";
 import type { Agent, Department, SubAgent, Task } from "../../types";
@@ -158,7 +158,8 @@ export function buildDepartmentRooms({
         }
       });
 
-      const mgrTex = getCachedAvatarTexture(dept.manager_avatar_url);
+      const isCeoOwned = !dept.manager_avatar_url && (!dept.manager_email || (dept.manager_name || "").trim().toUpperCase() === "CEO");
+      const mgrTex = getCachedAvatarTexture(dept.manager_avatar_url || (isCeoOwned ? getCeoAvatarUrl() : null));
       if (mgrTex) {
         addCircularPortrait(mgrBox, mgrTex, 13, 0x3b82f6, 0, 0);
       } else {

@@ -24,11 +24,11 @@ export function readGwIdentity(req: Request): GwIdentity {
 export function applyClawsCorpMigrations(db: Pick<DatabaseSync, "exec" | "prepare">): void {
   const alterStmts = [
     "ALTER TABLE departments ADD COLUMN manager_email TEXT DEFAULT NULL",
-    "ALTER TABLE departments ADD COLUMN manager_name TEXT DEFAULT NULL",
+    "ALTER TABLE departments ADD COLUMN manager_name TEXT DEFAULT 'CEO'",
     "ALTER TABLE departments ADD COLUMN manager_avatar_url TEXT DEFAULT NULL",
     "ALTER TABLE departments ADD COLUMN require_human_approval INTEGER NOT NULL DEFAULT 1",
     "ALTER TABLE office_pack_departments ADD COLUMN manager_email TEXT DEFAULT NULL",
-    "ALTER TABLE office_pack_departments ADD COLUMN manager_name TEXT DEFAULT NULL",
+    "ALTER TABLE office_pack_departments ADD COLUMN manager_name TEXT DEFAULT 'CEO'",
     "ALTER TABLE office_pack_departments ADD COLUMN manager_avatar_url TEXT DEFAULT NULL",
     "ALTER TABLE office_pack_departments ADD COLUMN require_human_approval INTEGER NOT NULL DEFAULT 1",
     "ALTER TABLE tasks ADD COLUMN human_approval_status TEXT NOT NULL DEFAULT 'none'",
@@ -42,6 +42,15 @@ export function applyClawsCorpMigrations(db: Pick<DatabaseSync, "exec" | "prepar
     } catch {
       /* column already exists */
     }
+  }
+  const backfillStmts = [
+    "UPDATE departments SET manager_name = 'CEO' WHERE (manager_name IS NULL OR TRIM(manager_name) = '') AND (manager_email IS NULL OR TRIM(manager_email) = '')",
+    "UPDATE office_pack_departments SET manager_name = 'CEO' WHERE (manager_name IS NULL OR TRIM(manager_name) = '') AND (manager_email IS NULL OR TRIM(manager_email) = '')",
+  ];
+  for (const sql of backfillStmts) {
+    try {
+      db.exec(sql);
+    } catch {}
   }
 }
 
@@ -105,7 +114,7 @@ export function canUserApproveDepartment(
   if (identity.role === "admin") return true;
   if (identity.role !== "manager") return false;
   const policy = getDepartmentManagerPolicy(db, departmentId);
-  if (!policy.managerEmail) return true;
+  if (!policy.managerEmail) return false;
   return policy.managerEmail === identity.email;
 }
 

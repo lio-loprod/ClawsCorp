@@ -182,7 +182,7 @@ export function registerDepartmentRoutes(deps: DepartmentRouteDeps): void {
       const description = normalizeTextField((body as any).description);
       const prompt = normalizeTextField((body as any).prompt);
       const managerEmail = normalizeTextField((body as any).manager_email)?.toLowerCase() || null;
-      const managerName = normalizeTextField((body as any).manager_name) || null;
+      const managerName = normalizeTextField((body as any).manager_name) || "CEO";
       const managerAvatarUrl = normalizeTextField((body as any).manager_avatar_url) || null;
       const requireHumanApproval = (body as any).require_human_approval === 0 || (body as any).require_human_approval === false ? 0 : 1;
 
