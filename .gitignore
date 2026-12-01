@@ -67,3 +67,11 @@ Thumbs.db
 
 # Playwright artifacts
 test-results/
+
+# --- ClawsCorp local secrets & runtime data ---
+.env
+.env.docker
+.env.docker.private
+docker-compose.override.yml
+data/
+logs/

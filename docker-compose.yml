@@ -15,7 +15,7 @@ services:
       DB_PATH: /app/data/claw-empire.sqlite
       LOGS_DIR: /app/data/logs
     ports:
-      - "8790:8790"
+      - "127.0.0.1:8790:8790"
     volumes:
       - ./data:/app/data
     working_dir: /app
