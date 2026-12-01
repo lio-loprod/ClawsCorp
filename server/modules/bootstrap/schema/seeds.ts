@@ -80,7 +80,7 @@ export function applyDefaultSeeds(db: DbLike): void {
     const isLegacySettingsInstall = settingsCount > 0;
     if (settingsCount === 0) {
       const insertSetting = db.prepare("INSERT INTO settings (key, value) VALUES (?, ?)");
-      insertSetting.run("companyName", "Claw-Empire");
+      insertSetting.run("companyName", "ClawsCorp");
       insertSetting.run("ceoName", "CEO");
       insertSetting.run("autoAssign", "true");
       insertSetting.run("yoloMode", "false");
