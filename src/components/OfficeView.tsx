@@ -1,3 +1,4 @@
+import HumanManagerModal from "./office-view/HumanManagerModal";
 import { useEffect, useRef, useCallback, useState, useMemo } from "react";
 import {
   type Application,
@@ -63,6 +64,7 @@ export default function OfficeView({
   const initIdRef = useRef(0);
   const initDoneRef = useRef(false);
   const [sceneRevision, setSceneRevision] = useState(0);
+  const [selectedHumanDeptId, setSelectedHumanDeptId] = useState<string | null>(null);
 
   // Animation state refs
   const tickRef = useRef(0);
@@ -133,8 +135,11 @@ export default function OfficeView({
   // Latest data via refs (avoids stale closures)
   const dataRef = useRef({ departments, agents, tasks, subAgents, unreadAgentIds, meetingPresence, customDeptThemes });
   dataRef.current = { departments, agents, tasks, subAgents, unreadAgentIds, meetingPresence, customDeptThemes };
-  const cbRef = useRef({ onSelectAgent, onSelectDepartment });
-  cbRef.current = { onSelectAgent, onSelectDepartment };
+  const onSelectHumanManager = useCallback((dept: Department) => {
+    setSelectedHumanDeptId(dept.id);
+  }, []);
+  const cbRef = useRef({ onSelectAgent, onSelectDepartment, onSelectHumanManager });
+  cbRef.current = { onSelectAgent, onSelectDepartment, onSelectHumanManager };
   const activeMeetingTaskIdRef = useRef<string | null>(activeMeetingTaskId ?? null);
   activeMeetingTaskIdRef.current = activeMeetingTaskId ?? null;
   const meetingMinutesOpenRef = useRef<typeof onOpenActiveMeetingMinutes>(onOpenActiveMeetingMinutes);
@@ -390,6 +395,10 @@ export default function OfficeView({
     processedCeoOfficeRef,
   });
 
+  const selectedHumanDept = selectedHumanDeptId
+    ? departments.find((d) => d.id === selectedHumanDeptId) ?? null
+    : null;
+
   return (
     <div className="w-full overflow-auto" style={{ minHeight: "100%" }}>
       <div className="relative mx-auto w-full">
@@ -407,6 +416,15 @@ export default function OfficeView({
           onSetMoveDirectionPressed={setMoveDirectionPressed}
         />
       </div>
+
+      {selectedHumanDept && (
+        <HumanManagerModal
+          dept={selectedHumanDept}
+          tasks={tasks}
+          agents={agents}
+          onClose={() => setSelectedHumanDeptId(null)}
+        />
+      )}
 
       <CliUsagePanel
         cliStatus={cliStatus}

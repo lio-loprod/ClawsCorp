@@ -18,6 +18,7 @@ export interface DataSnapshot {
 export interface CallbackSnapshot {
   onSelectAgent: (agent: Agent) => void;
   onSelectDepartment: (dept: Department) => void;
+  onSelectHumanManager?: (dept: Department) => void;
 }
 
 export interface AnimItem {

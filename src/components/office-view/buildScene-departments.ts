@@ -149,7 +149,14 @@ export function buildDepartmentRooms({
       mgrBox.position.set(rx + 28, ry + 34);
       mgrBox.eventMode = "static";
       mgrBox.cursor = "pointer";
-      mgrBox.on("pointerdown", () => cbRef.current.onSelectDepartment(dept));
+      mgrBox.on("pointerdown", (e) => {
+        e.stopPropagation();
+        if (cbRef.current.onSelectHumanManager) {
+          cbRef.current.onSelectHumanManager(dept);
+        } else {
+          cbRef.current.onSelectDepartment(dept);
+        }
+      });
 
       const mgrTex = getCachedAvatarTexture(dept.manager_avatar_url);
       if (mgrTex) {
