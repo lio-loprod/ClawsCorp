@@ -137,6 +137,7 @@ export function isPublicApiPath(pathname: string): boolean {
   if (pathname === "/api/docs" || pathname.startsWith("/api/docs/")) return true;
   if (pathname === "/api/oauth/start") return true;
   if (pathname.startsWith("/api/oauth/callback/")) return true;
+  if (pathname.startsWith("/api/clawscorp/uploads/")) return true;
   return false;
 }
 
@@ -184,7 +185,7 @@ export function installSecurityMiddleware(app: Express): void {
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["content-type", "authorization", "x-inbox-secret", "x-csrf-token", "x-task-interrupt-token"],
+    allowedHeaders: ["content-type", "authorization", "x-inbox-secret", "x-csrf-token", "x-task-interrupt-token", "x-claw-user-email", "x-claw-user-role"],
     maxAge: 600,
   });
 
@@ -206,7 +207,9 @@ export function installSecurityMiddleware(app: Express): void {
       return res.status(401).json({ error: "unauthorized" });
     }
     issueSessionCookie(req, res);
-    res.json({ ok: true, csrf_token: CSRF_TOKEN });
+    const email = String(req.headers["x-claw-user-email"] ?? "").trim().toLowerCase() || "ceo@local";
+    const role = String(req.headers["x-claw-user-role"] ?? "admin").trim().toLowerCase() || "admin";
+    res.json({ ok: true, csrf_token: CSRF_TOKEN, user: { email, role } });
   });
 
   app.use((req, res, next) => {

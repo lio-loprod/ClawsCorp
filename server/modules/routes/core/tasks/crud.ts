@@ -1,3 +1,4 @@
+import { canUserApproveDepartment, readGwIdentity } from "../../../clawscorp/governance.ts";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -478,6 +479,14 @@ export function registerTaskCrudRoutes(deps: TaskCrudRouteDeps): void {
       }
     }
 
+    if ((body as any).status === "done") {
+      const identity = readGwIdentity(req);
+      if ((existing as any).human_approval_status === "pending_manager" && !canUserApproveDepartment(db, identity, (existing as any).department_id)) {
+        return res.status(403).json({ error: "awaiting_human_manager_approval" });
+      }
+      updates.push("human_approval_status = ?", "human_approved_by = ?", "human_approved_at = ?");
+      params.push("approved", identity.email, updateTs);
+    }
     if ((body as any).status === "done" && !("completed_at" in (body as any))) {
       updates.push("completed_at = ?");
       params.push(nowMs());

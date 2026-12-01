@@ -1,3 +1,4 @@
+import * as api from "../../api";
 import { useState } from "react";
 import type { Agent, Department, SubTask, Task, TaskStatus } from "../../types";
 import { useI18n } from "../../i18n";
@@ -256,6 +257,52 @@ export default function TaskCard({
               })}
             </div>
           )}
+        </div>
+      )}
+
+      {task.human_approval_status === "pending_manager" && task.status !== "done" && (
+        <div className="mb-3 rounded-lg border border-amber-500/50 bg-amber-500/10 p-2.5 space-y-2">
+          <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+            <span>⏳</span>
+            <span>
+              Awaiting Human Sign-Off
+              {(() => {
+                const d = departments.find((x) => x.id === task.department_id);
+                const m = d?.manager_name || d?.manager_email;
+                return m ? ` (${m})` : "";
+              })()}
+            </span>
+          </div>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await api.humanApproveTask(task.id);
+                } catch (err: any) {
+                  alert(err?.message || "Only the assigned Human Manager or CEO can approve.");
+                }
+              }}
+              className="flex-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1.5 text-xs font-semibold text-white transition"
+            >
+              ✅ Approve &amp; Complete
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const note = window.prompt("Feedback for agents before returning task:", "Please refine and verify details.");
+                if (note === null) return;
+                try {
+                  await api.humanRejectTask(task.id, note);
+                } catch (err: any) {
+                  alert(err?.message || "Only the assigned Human Manager or CEO can reject.");
+                }
+              }}
+              className="rounded-lg bg-slate-700 hover:bg-slate-600 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition"
+            >
+              ↩ Send Back
+            </button>
+          </div>
         </div>
       )}
 

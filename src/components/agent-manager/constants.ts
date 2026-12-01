@@ -94,4 +94,8 @@ export const DEPT_BLANK: DeptForm = {
   color: "#3b82f6",
   description: "",
   prompt: "",
+  manager_name: "",
+  manager_email: "",
+  manager_avatar_url: "",
+  require_human_approval: true,
 };

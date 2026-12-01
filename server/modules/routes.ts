@@ -1,3 +1,4 @@
+import { registerClawsCorpRoutes } from "./clawscorp/governance.ts";
 import type { RuntimeContext, RouteCollabExports, RouteOpsExports } from "../types/runtime-context.ts";
 import { registerRoutesPartA } from "./routes/core.ts";
 import { registerRoutesPartB } from "./routes/collab.ts";
@@ -10,6 +11,7 @@ export function registerApiRoutes(ctx: RuntimeContext): RouteCollabExports & Rou
   Object.assign(runtime, registerRoutesPartB(runtime));
   Object.assign(runtime, registerRoutesPartA(runtime));
   Object.assign(runtime, registerRoutesPartC(runtime));
+  registerClawsCorpRoutes(runtime);
 
   const routeHelpers = Object.fromEntries(ROUTE_RUNTIME_HELPER_KEYS.map((key) => [key, runtime[key]])) as Omit<
     RouteCollabExports,

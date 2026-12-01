@@ -16,6 +16,10 @@ export interface Department {
   sort_order: number;
   created_at: number;
   agent_count?: number;
+  manager_email?: string | null;
+  manager_name?: string | null;
+  manager_avatar_url?: string | null;
+  require_human_approval?: number | null;
 }
 
 // Agent roles
@@ -126,6 +130,10 @@ export interface Task {
   output_format?: string | null;
   project_path: string | null;
   result: string | null;
+  human_approval_status?: string | null;
+  human_approved_by?: string | null;
+  human_approved_at?: number | null;
+  human_approval_note?: string | null;
   started_at: number | null;
   completed_at: number | null;
   created_at: number;

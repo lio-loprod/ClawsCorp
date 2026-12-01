@@ -1,3 +1,4 @@
+import { addCircularPortrait, getCachedAvatarTexture } from "./avatar-texture-cache";
 import type { MutableRefObject } from "react";
 import { Container, Graphics, Text, TextStyle, type Application, type Texture } from "pixi.js";
 import type { Agent, Department, SubAgent, Task } from "../../types";
@@ -140,6 +141,55 @@ export function buildDepartmentRooms({
     room.addChild(signTxt);
 
     drawCeilingAndDecor(room, rx, ry, roomW, roomH, theme, deptIdx, wallClocksRef);
+
+    // ClawsCorp Human Manager ("Smith") Podium
+    const mgrLabel = (dept.manager_name || dept.manager_email || "").trim();
+    if (mgrLabel) {
+      const mgrBox = new Container();
+      mgrBox.position.set(rx + 28, ry + 34);
+      mgrBox.eventMode = "static";
+      mgrBox.cursor = "pointer";
+      mgrBox.on("pointerdown", () => cbRef.current.onSelectDepartment(dept));
+
+      const mgrTex = getCachedAvatarTexture(dept.manager_avatar_url);
+      if (mgrTex) {
+        addCircularPortrait(mgrBox, mgrTex, 13, 0x3b82f6, 0, 0);
+      } else {
+        const badge = new Graphics().circle(0, 0, 13).fill(0x1e3a8a).stroke({ width: 2, color: 0x60a5fa });
+        mgrBox.addChild(badge);
+        const icon = new Text({ text: "👤", style: new TextStyle({ fontSize: 13 }) });
+        icon.anchor.set(0.5, 0.5);
+        mgrBox.addChild(icon);
+      }
+
+      const shortName = mgrLabel.includes("@") ? mgrLabel.split("@")[0] : mgrLabel;
+      const nameTag = new Text({
+        text: `🛡️ ${shortName.slice(0, 12)}`,
+        style: new TextStyle({ fontSize: 8, fill: 0xffffff, fontWeight: "bold", fontFamily: "system-ui, sans-serif" }),
+      });
+      nameTag.anchor.set(0.5, 0.5);
+      const tagBg = new Graphics()
+        .roundRect(-nameTag.width / 2 - 4, 15, nameTag.width + 8, 12, 3)
+        .fill({ color: 0x1e293b, alpha: 0.92 })
+        .stroke({ width: 1, color: 0x60a5fa });
+      nameTag.position.set(0, 21);
+      mgrBox.addChild(tagBg, nameTag);
+
+      const pendingCount = tasks.filter(
+        (t) => t.department_id === dept.id && t.human_approval_status === "pending_manager",
+      ).length;
+      if (pendingCount > 0) {
+        const alertBg = new Graphics().roundRect(8, -18, 22, 13, 4).fill(0xd97706);
+        const alertTxt = new Text({
+          text: `⏳${pendingCount}`,
+          style: new TextStyle({ fontSize: 8, fill: 0xffffff, fontWeight: "bold" }),
+        });
+        alertTxt.anchor.set(0.5, 0.5);
+        alertTxt.position.set(19, -11.5);
+        mgrBox.addChild(alertBg, alertTxt);
+      }
+      room.addChild(mgrBox);
+    }
 
     if (deptAgents.length > 0) {
       drawRug(

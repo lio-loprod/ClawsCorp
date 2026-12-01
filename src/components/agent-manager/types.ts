@@ -34,4 +34,8 @@ export interface DeptForm {
   color: string;
   description: string;
   prompt: string;
+  manager_name: string;
+  manager_email: string;
+  manager_avatar_url: string;
+  require_human_approval: boolean;
 }

@@ -1,3 +1,4 @@
+import { addCircularPortrait, getCachedAvatarTexture, getCeoAvatarUrl, subscribeAvatarTextureReady } from "./avatar-texture-cache";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { Container, Graphics, Sprite, Text, TextStyle, type Application, type Texture } from "pixi.js";
 import type { Task } from "../../types";
@@ -45,8 +46,12 @@ export function buildFinalLayers({
   app.stage.addChild(highlight);
   highlightRef.current = highlight;
 
+  subscribeAvatarTextureReady(() => setSceneRevision((prev) => prev + 1));
+  const ceoAvatarTex = getCachedAvatarTexture(getCeoAvatarUrl());
   const ceoCharacter = new Container();
-  if (textures.ceo) {
+  if (ceoAvatarTex) {
+    addCircularPortrait(ceoCharacter, ceoAvatarTex, CEO_SIZE / 2 - 1, 0xf59e0b, 0, 0);
+  } else if (textures.ceo) {
     const sprite = new Sprite(textures.ceo);
     sprite.anchor.set(0.5, 0.5);
     const scale = CEO_SIZE / Math.max(sprite.texture.width, sprite.texture.height);

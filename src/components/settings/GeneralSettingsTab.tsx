@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import * as api from "../../api";
+import { setCachedCeoAvatarUrl, shrinkImageFileToDataUrl } from "../office-view/avatar-texture-cache";
 import type { CliProvider } from "../../types";
 import type { LocalSettings, SetLocalSettings, TFunction } from "./types";
 
@@ -44,6 +47,10 @@ function ToggleSettingCard({ label, checked, onToggle, title }: ToggleSettingCar
 }
 
 export default function GeneralSettingsTab({ t, form, setForm, saved, onSave }: GeneralSettingsTabProps) {
+  const [ceoAvatar, setCeoAvatar] = useState<string | null>(null);
+  useEffect(() => {
+    api.getClawsCorpMe().then((r) => setCeoAvatar(r.ceo_avatar_url)).catch(() => {});
+  }, []);
   return (
     <>
       <section
@@ -86,6 +93,33 @@ export default function GeneralSettingsTab({ t, form, setForm, saved, onSave }: 
               color: "var(--th-text-primary)",
             }}
           />
+        </div>
+
+        <div className="flex items-center gap-4 pt-1">
+          {ceoAvatar ? (
+            <img src={ceoAvatar} alt="CEO" className="w-12 h-12 rounded-full object-cover border-2 border-amber-400" />
+          ) : (
+            <div className="w-12 h-12 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-xl">👑</div>
+          )}
+          <div>
+            <div className="text-xs font-medium mb-1" style={{ color: "var(--th-text-secondary)" }}>CEO Portrait / Action Figure Photo</div>
+            <label className="inline-block px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-600 hover:bg-amber-500 text-white cursor-pointer">
+              📷 Upload CEO Photo
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const dataUrl = await shrinkImageFileToDataUrl(file, 256);
+                  const res = await api.uploadClawsCorpAvatar({ dataUrl, target: "ceo" });
+                  setCeoAvatar(res.url);
+                  setCachedCeoAvatarUrl(res.url);
+                }}
+              />
+            </label>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

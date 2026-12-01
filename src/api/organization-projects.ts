@@ -47,6 +47,10 @@ export async function createDepartment(data: {
   color?: string;
   description?: string;
   prompt?: string;
+  manager_email?: string | null;
+  manager_name?: string | null;
+  manager_avatar_url?: string | null;
+  require_human_approval?: number;
   workflow_pack_key?: WorkflowPackKey;
 }): Promise<Department> {
   const j = await request<{ department: Department }>("/api/departments", {
@@ -62,7 +66,7 @@ export async function updateDepartment(
   data: Partial<
     Pick<
       Department,
-      "name" | "name_ko" | "name_ja" | "name_zh" | "icon" | "color" | "description" | "prompt" | "sort_order"
+      "name" | "name_ko" | "name_ja" | "name_zh" | "icon" | "color" | "description" | "prompt" | "sort_order" | "manager_email" | "manager_name" | "manager_avatar_url" | "require_human_approval"
     >
   > & { workflow_pack_key?: WorkflowPackKey },
 ): Promise<void> {
@@ -481,4 +485,24 @@ export async function deleteProject(id: string): Promise<void> {
 
 export async function getProjectDetail(id: string): Promise<ProjectDetailResponse> {
   return request(`/api/projects/${id}`);
+}
+
+export async function getClawsCorpMe(): Promise<{ ok: boolean; user: { email: string; role: string }; ceo_avatar_url: string | null }> {
+  return request("/api/clawscorp/me");
+}
+
+export async function uploadClawsCorpAvatar(data: {
+  dataUrl: string;
+  target: "ceo" | "department";
+  departmentId?: string;
+}): Promise<{ ok: boolean; url: string }> {
+  return post("/api/clawscorp/avatar", data);
+}
+
+export async function humanApproveTask(id: string, note?: string): Promise<{ ok: boolean; task: Task }> {
+  return post(`/api/tasks/${id}/human-approve`, note ? { note } : {});
+}
+
+export async function humanRejectTask(id: string, note?: string): Promise<{ ok: boolean; task: Task }> {
+  return post(`/api/tasks/${id}/human-reject`, note ? { note } : {});
 }

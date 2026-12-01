@@ -1,3 +1,4 @@
+import { pauseTaskForHumanSwitch } from "../../clawscorp/governance.ts";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -605,6 +606,11 @@ export function createReviewFinalizeTools(deps: CreateReviewFinalizeToolsDeps) {
         }
       }
 
+      const gateTask = db.prepare("SELECT id, title, department_id, human_approval_status FROM tasks WHERE id = ?").get(taskId) as any;
+      if (gateTask && pauseTaskForHumanSwitch({ db, broadcast, appendTaskLog, notifyCeo: (msg, tid) => appendTaskLog(tid ?? taskId, "system", msg), notifyTaskStatus, nowMs }, gateTask, lang)) {
+        endTaskExecutionSession(taskId, "awaiting_human_approval");
+        return;
+      }
       db.prepare("UPDATE tasks SET status = 'done', completed_at = ?, updated_at = ? WHERE id = ?").run(t, t, taskId);
       setTaskCreationAuditCompletion(taskId, true);
 

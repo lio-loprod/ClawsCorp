@@ -1,3 +1,4 @@
+import { pauseTaskForHumanSwitch } from "../../clawscorp/governance.ts";
 import path from "node:path";
 import { resolveWorkflowPackKeyForTask } from "../packs/task-pack-resolver.ts";
 
@@ -153,6 +154,13 @@ export function createReportWorkflowTools(deps: CreateReportWorkflowToolsDeps) {
     const t = nowMs();
     const lang = resolveLang(task.description ?? task.title);
     appendTaskLog(task.id, "system", note);
+    const fullTaskRow = db.prepare("SELECT id, title, department_id, human_approval_status FROM tasks WHERE id = ?").get(task.id) as any;
+    if (fullTaskRow && pauseTaskForHumanSwitch({ db, broadcast, appendTaskLog, notifyCeo: (msg, tid) => appendTaskLog(tid ?? task.id, "system", msg), notifyTaskStatus, nowMs }, fullTaskRow, lang)) {
+      reviewRoundState.delete(task.id);
+      reviewInFlight.delete(task.id);
+      endTaskExecutionSession(task.id, "awaiting_human_approval");
+      return;
+    }
     db.prepare("UPDATE tasks SET status = 'done', completed_at = ?, updated_at = ? WHERE id = ?").run(t, t, task.id);
     setTaskCreationAuditCompletion(task.id, true);
     reviewRoundState.delete(task.id);

@@ -1,3 +1,4 @@
+import { shrinkImageFileToDataUrl } from "../office-view/avatar-texture-cache";
 import { useEffect, useRef, useState } from "react";
 import type { Department, WorkflowPackKey } from "../../types";
 import { useI18n } from "../../i18n";
@@ -55,6 +56,10 @@ export default function DepartmentFormModal({
         color: department.color,
         description: department.description || "",
         prompt: department.prompt || "",
+        manager_name: department.manager_name || "",
+        manager_email: department.manager_email || "",
+        manager_avatar_url: department.manager_avatar_url || "",
+        require_human_approval: department.require_human_approval !== 0,
       };
     }
     return { ...DEPT_BLANK };
@@ -90,6 +95,10 @@ export default function DepartmentFormModal({
         color: form.color,
         description: form.description.trim() || null,
         prompt: form.prompt.trim() || null,
+        manager_name: form.manager_name.trim() || null,
+        manager_email: form.manager_email.trim().toLowerCase() || null,
+        manager_avatar_url: form.manager_avatar_url.trim() || null,
+        require_human_approval: form.require_human_approval ? 1 : 0,
         sort_order: department?.sort_order ?? nextSortOrder,
       };
       if (isEdit) {
@@ -109,6 +118,10 @@ export default function DepartmentFormModal({
             color: payload.color,
             description: payload.description,
             prompt: payload.prompt,
+            manager_name: payload.manager_name,
+            manager_email: payload.manager_email,
+            manager_avatar_url: payload.manager_avatar_url,
+            require_human_approval: payload.require_human_approval,
             workflow_pack_key: workflowPackKey,
           });
         }
@@ -143,6 +156,10 @@ export default function DepartmentFormModal({
             color: payload.color,
             description: payload.description ?? undefined,
             prompt: payload.prompt ?? undefined,
+            manager_name: payload.manager_name ?? undefined,
+            manager_email: payload.manager_email ?? undefined,
+            manager_avatar_url: payload.manager_avatar_url ?? undefined,
+            require_human_approval: payload.require_human_approval,
             workflow_pack_key: workflowPackKey,
           });
         }
@@ -254,7 +271,79 @@ export default function DepartmentFormModal({
             </div>
           </div>
 
-          {/* 색상 선택 */}
+                    {/* ClawsCorp Human Manager ("Smith") & Ethical Switch */}
+          <div className="rounded-xl border p-3.5 space-y-3" style={{ borderColor: "var(--th-card-border)", background: "var(--th-input-bg)" }}>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--th-text-heading)" }}>
+                🛡️ Human Manager (Ethical Switch)
+              </span>
+              <label className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: "var(--th-text-secondary)" }}>
+                <input
+                  type="checkbox"
+                  checked={form.require_human_approval}
+                  onChange={(e) => setForm({ ...form, require_human_approval: e.target.checked })}
+                />
+                Require Human Sign-Off
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] mb-1" style={{ color: "var(--th-text-secondary)" }}>Manager Name</label>
+                <input
+                  type="text"
+                  value={form.manager_name}
+                  onChange={(e) => setForm({ ...form, manager_name: e.target.value })}
+                  placeholder="Smith"
+                  className={inputCls}
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] mb-1" style={{ color: "var(--th-text-secondary)" }}>Manager Email</label>
+                <input
+                  type="email"
+                  value={form.manager_email}
+                  onChange={(e) => setForm({ ...form, manager_email: e.target.value })}
+                  placeholder="smith@domain.com"
+                  className={inputCls}
+                  style={inputStyle}
+                />
+              </div>
+            </div>
+            {isEdit && (
+              <div className="flex items-center gap-3">
+                {form.manager_avatar_url && (
+                  <img src={form.manager_avatar_url} alt="Manager" className="w-10 h-10 rounded-full object-cover border border-blue-400" />
+                )}
+                <label className="px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white cursor-pointer">
+                  📷 Upload Manager Photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file || !department) return;
+                      const dataUrl = await shrinkImageFileToDataUrl(file, 256);
+                      const res = await api.uploadClawsCorpAvatar({ dataUrl, target: "department", departmentId: department.id });
+                      setForm((prev) => ({ ...prev, manager_avatar_url: res.url }));
+                    }}
+                  />
+                </label>
+                {form.manager_avatar_url && (
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, manager_avatar_url: "" })}
+                    className="text-xs text-red-400 hover:underline"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+{/* 색상 선택 */}
           <div>
             <label className="block text-xs mb-1.5 font-medium" style={{ color: "var(--th-text-secondary)" }}>
               {tr("테마 색상", "Theme Color")}

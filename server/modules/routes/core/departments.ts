@@ -91,6 +91,10 @@ export function registerDepartmentRoutes(deps: DepartmentRouteDeps): void {
         opd.color,
         opd.description,
         opd.prompt,
+        opd.manager_email,
+        opd.manager_name,
+        opd.manager_avatar_url,
+        opd.require_human_approval,
         opd.sort_order,
         opd.created_at,
         (SELECT COUNT(*)
@@ -177,6 +181,10 @@ export function registerDepartmentRoutes(deps: DepartmentRouteDeps): void {
       const color = colorInput && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(colorInput) ? colorInput : "#6b7280";
       const description = normalizeTextField((body as any).description);
       const prompt = normalizeTextField((body as any).prompt);
+      const managerEmail = normalizeTextField((body as any).manager_email)?.toLowerCase() || null;
+      const managerName = normalizeTextField((body as any).manager_name) || null;
+      const managerAvatarUrl = normalizeTextField((body as any).manager_avatar_url) || null;
+      const requireHumanApproval = (body as any).require_human_approval === 0 || (body as any).require_human_approval === false ? 0 : 1;
 
       const maxOrder =
         packKey === DEFAULT_WORKFLOW_PACK_KEY
@@ -189,8 +197,8 @@ export function registerDepartmentRoutes(deps: DepartmentRouteDeps): void {
       try {
         if (packKey === DEFAULT_WORKFLOW_PACK_KEY) {
           db.prepare(
-            "INSERT INTO departments (id, name, name_ko, name_ja, name_zh, icon, color, description, prompt, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-          ).run(id, name, nameKo, nameJa, nameZh, icon, color, description || null, prompt || null, maxOrder + 1);
+            "INSERT INTO departments (id, name, name_ko, name_ja, name_zh, icon, color, description, prompt, manager_email, manager_name, manager_avatar_url, require_human_approval, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          ).run(id, name, nameKo, nameJa, nameZh, icon, color, description || null, prompt || null, managerEmail, managerName, managerAvatarUrl, requireHumanApproval, maxOrder + 1);
         } else {
           db.prepare(
             "INSERT INTO office_pack_departments (workflow_pack_key, department_id, name, name_ko, name_ja, name_zh, icon, color, description, prompt, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -320,6 +328,22 @@ export function registerDepartmentRoutes(deps: DepartmentRouteDeps): void {
           sets.push("prompt = ?");
           vals.push(normalizeTextField((body as any).prompt) || null);
         }
+      }
+      if ((body as any).manager_email !== undefined) {
+        sets.push("manager_email = ?");
+        vals.push(normalizeTextField((body as any).manager_email)?.toLowerCase() || null);
+      }
+      if ((body as any).manager_name !== undefined) {
+        sets.push("manager_name = ?");
+        vals.push(normalizeTextField((body as any).manager_name) || null);
+      }
+      if ((body as any).manager_avatar_url !== undefined) {
+        sets.push("manager_avatar_url = ?");
+        vals.push(normalizeTextField((body as any).manager_avatar_url) || null);
+      }
+      if ((body as any).require_human_approval !== undefined) {
+        sets.push("require_human_approval = ?");
+        vals.push((body as any).require_human_approval === 0 || (body as any).require_human_approval === false ? 0 : 1);
       }
       if (nextSortOrder !== undefined) {
         sets.push("sort_order = ?");
