@@ -1,3 +1,4 @@
+import type { Department } from "../types";
 import HumanManagerModal from "./office-view/HumanManagerModal";
 import { useEffect, useRef, useCallback, useState, useMemo } from "react";
 import {
