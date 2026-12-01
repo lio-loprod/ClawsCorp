@@ -2,16 +2,20 @@
 
 **Enhanced Human-in-the-Loop (eHITL) Governance for Autonomous AI Agent Offices**
 
-ClawsCorp extends [Claw-Empire](https://github.com/GreenSheep01201/claw-empire) (Apache-2.0) with tangible human accountability inside an interactive pixel-art AI company. Instead of letting AI agents silently hallucinate results or mark tasks complete without oversight, every department can be led by a visible **Human Manager** holding an **Ethical Approval Switch**.
+ClawsCorp extends [Claw-Empire](https://github.com/GreenSheep01201/claw-empire) (Apache-2.0) with tangible human accountability inside an interactive pixel-art AI company. Every department starts under **CEO human governance by default (`🛡️ CEO`)** until delegated to a named **Human Manager** (e.g. `🛡️ AgSmith`) holding an **Ethical Approval Switch**.
+
+![ClawsCorp Full Office Overview](docs/images/clawscorp-office.png)
 
 ---
 
 ## Core Concepts
 
-### 1. Visible Human Action Figures
-- **CEO Portrait**: Upload a custom circular portrait for the CEO character in the office hallway.
-- **Department Human Leads**: Assign a named Human Manager (e.g., `AgSmith`) with a custom portrait directly to any department room.
-- **Dedicated Human Manager Modal**: Clicking a Human Manager sprite in the pixel office opens their **Ethical Switch Queue**, recent sign-off audit trail, and manager configuration—separate from the AI Team Leader.
+### 1. Visible Human Action Figures (CEO-by-Default)
+- **Zero-Trust From Install**: Every department initializes with `🛡️ CEO` and `Require Human Sign-Off = ON`—no headless rooms on day one.
+- **Custom CEO & Manager Portraits**: Upload circular portraits for the CEO and each Human Department Lead directly in the UI.
+- **Dedicated Human Manager Modal**: Clicking any Human Manager (`🛡️ CEO` or `🛡️ AgSmith`) opens their **Ethical Switch Queue**, recent sign-off audit trail, and manager configuration—separate from the AI Team Leader.
+
+![ClawsCorp Human Managers Close-Up](docs/images/clawscorp-managers.png)
 
 ### 2. The Ethical Switch
 AI agents autonomously plan, collaborate, and execute tasks—but cannot unilaterally close them when governance is enabled:
@@ -24,7 +28,7 @@ Designed to sit behind an identity-injecting reverse proxy (`claw-gateway`):
 
 | Role | Scope | Permissions |
 | :--- | :--- | :--- |
-| **`admin`** (CEO) | Global | Manage departments, assign Human Managers, upload CEO/Manager portraits, configure providers/settings, override approvals. |
+| **`admin`** (CEO) | Global | Manage departments, assign Human Managers, upload CEO/Manager portraits, configure providers/settings, global approval override. |
 | **`manager`** (Dept Lead) | Assigned Dept(s) | Delegate tasks to department AI staff, flip the Ethical Approval Switch (`approve` / `reject`), upload their own department portrait. Blocked from global settings/API keys/deletes. |
 | **`user`** (Observer) | Global Read-Only | Watch the live pixel office, view task progress, and inspect reports (`GET`/`HEAD`/`OPTIONS` only). |
 
@@ -32,7 +36,7 @@ Designed to sit behind an identity-injecting reverse proxy (`claw-gateway`):
 
 ## Architecture
 
-```text
+~~~text
 Browser ──► Reverse Proxy (TLS) ──► claw-gateway (:8789)
                                       │  • Cookie auth (scrypt + HMAC)
                                       │  • 3-role HTTP method/path firewall
@@ -45,31 +49,41 @@ Browser ──► Reverse Proxy (TLS) ──► claw-gateway (:8789)
                                       │  • React + PixiJS Pixel Office
                                       ▼
                             Local / Cloud LLM Providers
+~~~
 
-Governance API Extensions
-Endpoint	Method	Role	Description
-/api/clawscorp/me	GET	Any authenticated	Returns active gateway identity (email, role) and ceo_avatar_url.
-/api/clawscorp/avatar	POST	admin / assigned manager	Uploads & stores resized WebP/PNG/JPEG portraits (ceo or department).
-/api/clawscorp/uploads/:filename	GET	Public/Session	Serves uploaded portrait assets with cache headers.
-/api/tasks/:id/human-approve	POST	admin / assigned manager	Flips Ethical Switch to approved and transitions task to done.
-/api/tasks/:id/human-reject	POST	admin / assigned manager	Returns task to planned with manager revision feedback.
-Tech Stack
+---
 
-    Frontend: React, TypeScript, Tailwind CSS, PixiJS
+## Governance API Extensions
 
-    Backend: Node.js 22, Express, node:sqlite, WebSockets
+| Endpoint | Method | Role | Description |
+| :--- | :--- | :--- | :--- |
+| `/api/clawscorp/me` | `GET` | Any authenticated | Returns active gateway identity (`email`, `role`) and `ceo_avatar_url`. |
+| `/api/clawscorp/avatar` | `POST` | `admin` / assigned `manager` | Uploads & stores resized WebP/PNG/JPEG portraits (`ceo` or `department`). |
+| `/api/clawscorp/uploads/:filename` | `GET` | Public/Session | Serves uploaded portrait assets with cache headers. |
+| `/api/tasks/:id/human-approve` | `POST` | `admin` / assigned `manager` | Flips Ethical Switch to `approved` and transitions task to `done`. |
+| `/api/tasks/:id/human-reject` | `POST` | `admin` / assigned `manager` | Returns task to `planned` with manager revision feedback. |
 
-    Deployment: Docker & Docker Compose
+---
 
-Quick Start
-Bash
+## Tech Stack
+- **Frontend**: React, TypeScript, Tailwind CSS, PixiJS
+- **Backend**: Node.js 22, Express, `node:sqlite`, WebSockets
+- **Deployment**: Docker & Docker Compose
 
+---
+
+## Quick Start
+
+~~~bash
 pnpm install --frozen-lockfile
 pnpm build
 docker compose up -d --build
+~~~
 
-For multi-user RBAC, front ClawsCorp with an identity-injecting gateway passing X-Claw-User-Email and X-Claw-User-Role.
-License & Upstream Attribution
+For multi-user RBAC, front ClawsCorp with an identity-injecting gateway passing `X-Claw-User-Email` and `X-Claw-User-Role`.
 
-Licensed under the Apache License 2.0 (see LICENSE).
-ClawsCorp is derived from Claw-Empire by GreenSheep01201, adding eHITL governance, per-department human ownership, custom portraits, and multi-role gateway enforcement.
+---
+
+## License & Upstream Attribution
+Licensed under the **Apache License 2.0** (see `LICENSE`).  
+ClawsCorp is derived from [Claw-Empire](https://github.com/GreenSheep01201/claw-empire) by `GreenSheep01201`, adding eHITL governance, CEO-by-default department ownership, custom portraits, and multi-role gateway enforcement.
