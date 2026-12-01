@@ -72,15 +72,24 @@ Browser ──► Reverse Proxy (TLS) ──► claw-gateway (:8789)
 
 ---
 
-## Quick Start
+## Quick Start (Fresh Install — Full Stack)
+
+ClawsCorp bundles both the core AI office (`claw-empire`) and the 3-role RBAC identity gateway (`gateway/`) in one repo:
 
 ~~~bash
-pnpm install --frozen-lockfile
-pnpm build
-docker compose up -d --build
+git clone https://github.com/lio-loprod/ClawsCorp.git
+cd ClawsCorp
+./install.sh
 ~~~
 
-For multi-user RBAC, front ClawsCorp with an identity-injecting gateway passing `X-Claw-User-Email` and `X-Claw-User-Role`.
+`./install.sh` generates fresh secrets (`.env.docker`, `gateway/.env`), builds both containers, initializes SQLite + SELinux contexts, and prompts you to create your initial **CEO (`admin`)** login.
+
+Open **`http://127.0.0.1:8789/gw/login`** (or put Apache/Nginx TLS in front of `:8789`), then add Department Managers or Observers anytime:
+
+~~~bash
+docker exec claw-gateway node users.mjs add smith@example.com '<PASS>' --role=manager --container=claw-empire
+docker exec claw-gateway node users.mjs add viewer@example.com '<PASS>' --role=user --container=claw-empire
+~~~
 
 ---
 

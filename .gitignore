@@ -76,3 +76,11 @@ docker-compose.override.yml
 data/
 logs/
 .pnpm-store/
+
+# --- ClawsCorp gateway local secrets & DB ---
+gateway/.env
+gateway/data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*

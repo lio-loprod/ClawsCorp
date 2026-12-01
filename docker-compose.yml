@@ -9,15 +9,47 @@ services:
     container_name: claw-empire
     restart: unless-stopped
     env_file:
-      - .env.docker
-      - .env.docker.private
+      - path: .env.docker
+        required: false
+      - path: .env.docker.private
+        required: false
     environment:
       DB_PATH: /app/data/claw-empire.sqlite
       LOGS_DIR: /app/data/logs
-    ports:
-      - "127.0.0.1:8790:8790"
+      OAUTH_ENCRYPTION_SECRET: ${OAUTH_ENCRYPTION_SECRET:-clawscorp-change-me}
+      API_AUTH_TOKEN: ${CLAW_API_TOKEN:-clawscorp-gateway-token}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./data:/app/data
+    networks:
+      - clawscorp_net
     working_dir: /app
     security_opt:
       - no-new-privileges:true
+
+  claw-gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: claw-gateway
+    restart: unless-stopped
+    depends_on:
+      - claw-empire
+    env_file:
+      - path: ./gateway/.env
+        required: false
+    environment:
+      PORT: "8789"
+      STATIC_UPSTREAM: http://claw-empire:8790
+      CLAW_API_TOKEN: ${CLAW_API_TOKEN:-clawscorp-gateway-token}
+    ports:
+      - "${GATEWAY_BIND:-127.0.0.1:8789}:8789"
+    volumes:
+      - ./gateway/data:/app/data
+    networks:
+      - clawscorp_net
+
+networks:
+  clawscorp_net:
+    driver: bridge

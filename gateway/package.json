@@ -1,0 +1,8 @@
+{
+  "name": "claw-gateway",
+  "version": "2.3.0",
+  "type": "module",
+  "dependencies": {
+    "http-proxy": "^1.18.1"
+  }
+}
