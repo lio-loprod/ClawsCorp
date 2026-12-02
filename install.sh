@@ -30,12 +30,12 @@ def slugify(text: str) -> str:
 
 def input_prefilled(prompt: str, default_val: str) -> str:
     if readline is not None:
+        safe_prompt = re.sub(r"(\033\[[0-9;]*m)", r"\001\1\002", prompt)
         def hook():
             readline.insert_text(default_val)
-            readline.redisplay()
         readline.set_startup_hook(hook)
         try:
-            val = input(prompt).strip()
+            val = input(safe_prompt).strip()
         finally:
             readline.set_startup_hook()
         return val or default_val
@@ -215,6 +215,7 @@ except Exception as e:
 
 proto_header_apache = '    RequestHeader set X-Forwarded-Proto "https"\n' if is_https else ""
 proto_header_nginx = "https" if is_https else "$scheme"
+ceo_domain = ceo_email.split("@", 1)[1]
 
 print(f"""
 {GREEN}╔══════════════════════════════════════════════════════════════════════╗
@@ -236,10 +237,10 @@ Logout URL   : {web_url}/gw/logout
 
 --- Quick Commands for {company} ({slug}) ---
 # Add a Department Human Manager (e.g. AgSmith):
-docker exec claw-gateway node users.mjs add smith@{slug}.org '<PASSWORD>' --role=manager --biz={slug} --company="{company}"
+docker exec claw-gateway node users.mjs add smith@{ceo_domain} '<PASSWORD>' --role=manager --biz={slug} --company="{company}"
 
 # Add a Read-Only Observer / Monitor:
-docker exec claw-gateway node users.mjs add viewer@{slug}.org '<PASSWORD>' --role=user --biz={slug} --company="{company}"
+docker exec claw-gateway node users.mjs add viewer@{ceo_domain} '<PASSWORD>' --role=user --biz={slug} --company="{company}"
 
 # Change CEO Password:
 docker exec claw-gateway node users.mjs passwd {ceo_email} '<NEW_PASSWORD>'
