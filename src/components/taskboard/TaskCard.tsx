@@ -34,6 +34,7 @@ interface TaskCardProps {
   onDiscardTask?: (id: string) => void;
   onHideTask?: (id: string) => void;
   onUnhideTask?: (id: string) => void;
+  readOnly?: boolean;
 }
 
 const SUBTASK_STATUS_ICON: Record<string, string> = {
@@ -48,6 +49,7 @@ export default function TaskCard({
   agents,
   departments,
   taskSubtasks,
+  readOnly = false,
   isHiddenTask,
   onUpdateTask,
   onDeleteTask,
@@ -273,6 +275,7 @@ export default function TaskCard({
               })()}
             </span>
           </div>
+{!readOnly && (
           <div className="flex gap-1.5">
             <button
               type="button"
@@ -303,11 +306,12 @@ export default function TaskCard({
               ↩ Send Back
             </button>
           </div>
+          )}
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-1.5">
-        {canRun && (
+        {!readOnly && canRun && (
           <button
             onClick={() => {
               if (!task.assigned_agent_id) {
@@ -323,7 +327,7 @@ export default function TaskCard({
             ▶ {t({ ko: "실행", en: "Run", ja: "実行", zh: "运行" })}
           </button>
         )}
-        {canPause && (
+        {!readOnly && canPause && (
           <button
             onClick={() => onPauseTask!(task.id)}
             title={t({ ko: "작업 일시중지", en: "Pause task", ja: "タスク一時停止", zh: "暂停任务" })}
@@ -332,7 +336,7 @@ export default function TaskCard({
             ⏸ {t({ ko: "일시중지", en: "Pause", ja: "一時停止", zh: "暂停" })}
           </button>
         )}
-        {canStop && (
+        {!readOnly && canStop && (
           <button
             onClick={() => {
               if (
@@ -354,7 +358,7 @@ export default function TaskCard({
             ⏹ {t({ ko: "중지", en: "Cancel", ja: "キャンセル", zh: "取消" })}
           </button>
         )}
-        {canResume && (
+        {!readOnly && canResume && (
           <button
             onClick={() => onResumeTask!(task.id)}
             title={t({ ko: "작업 재개", en: "Resume task", ja: "タスク再開", zh: "恢复任务" })}
@@ -415,7 +419,7 @@ export default function TaskCard({
             {t({ ko: "Diff", en: "Diff", ja: "差分", zh: "差异" })}
           </button>
         )}
-        {canHideTask && !isHiddenTask && onHideTask && (
+        {!readOnly && canHideTask && !isHiddenTask && onHideTask && (
           <button
             onClick={() => onHideTask(task.id)}
             title={t({
@@ -429,7 +433,7 @@ export default function TaskCard({
             🙈 {t({ ko: "숨김", en: "Hide", ja: "非表示", zh: "隐藏" })}
           </button>
         )}
-        {canHideTask && !!isHiddenTask && onUnhideTask && (
+        {!readOnly && canHideTask && !!isHiddenTask && onUnhideTask && (
           <button
             onClick={() => onUnhideTask(task.id)}
             title={t({ ko: "숨긴 작업 복원", en: "Restore hidden task", ja: "非表示タスクを復元", zh: "恢复隐藏任务" })}
@@ -438,7 +442,7 @@ export default function TaskCard({
             👁 {t({ ko: "복원", en: "Restore", ja: "復元", zh: "恢复" })}
           </button>
         )}
-        {canDelete && (
+        {!readOnly && canDelete && (
           <button
             onClick={() => {
               if (

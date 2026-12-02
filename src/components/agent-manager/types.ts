@@ -3,6 +3,7 @@ import type { Agent, Department, OfficePackProfile, WorkflowPackKey } from "../.
 export type Translator = (ko: string, en: string) => string;
 
 export interface AgentManagerProps {
+  readOnly?: boolean;
   agents: Agent[];
   departments: Department[];
   onAgentsChange: () => void;

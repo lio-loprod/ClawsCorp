@@ -1,4 +1,5 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { getClawsCorpMe } from "../api/organization-projects";
+import { useCallback, useMemo, type ReactNode, useEffect, useState } from "react";
 import Sidebar from "../components/Sidebar";
 import OfficeView from "../components/OfficeView";
 import Dashboard from "../components/Dashboard";
@@ -194,6 +195,18 @@ export default function AppMainLayout({
   officePackBootstrappingLabel,
   children,
 }: AppMainLayoutProps) {
+  const [gwUser, setGwUser] = useState<{ email: string; role: string }>({ email: "", role: "admin" });
+  useEffect(() => {
+    getClawsCorpMe()
+      .then((r) => {
+        if (r?.user) setGwUser({ email: r.user.email || "", role: r.user.role || "admin" });
+      })
+      .catch(() => {});
+  }, []);
+  const gwRole = gwUser.role;
+  const isObserver = gwRole === "user";
+  const isAdmin = gwRole === "admin";
+
   const uiLanguage =
     labels.uiLanguage === "ko" || labels.uiLanguage === "ja" || labels.uiLanguage === "zh" ? labels.uiLanguage : "en";
   const officePackKey = normalizeOfficeWorkflowPack(activeOfficeWorkflowPack);
@@ -335,7 +348,7 @@ export default function AppMainLayout({
 
   return (
     <I18nProvider language={labels.uiLanguage}>
-      <div className="app-shell flex h-[100dvh] min-h-[100dvh] overflow-hidden">
+      <div className="app-shell flex h-[100dvh] min-h-[100dvh] overflow-hidden" data-claw-role={gwRole}>
         <div className="hidden lg:flex lg:flex-shrink-0">
           <Sidebar
             currentView={view}
@@ -344,6 +357,7 @@ export default function AppMainLayout({
             agents={officePresentation.agents}
             settings={settings}
             connected={connected}
+            userRole={gwRole}
           />
         </div>
 
@@ -369,6 +383,7 @@ export default function AppMainLayout({
             agents={officePresentation.agents}
             settings={settings}
             connected={connected}
+            userRole={gwRole}
           />
         </div>
 
@@ -407,7 +422,30 @@ export default function AppMainLayout({
             onToggleTheme={toggleTheme}
             onToggleMobileHeaderMenu={() => setMobileHeaderMenuOpen(!mobileHeaderMenuOpen)}
             onCloseMobileHeaderMenu={() => setMobileHeaderMenuOpen(false)}
+            userRole={gwRole}
           />
+
+          {!isAdmin && (
+            <div
+              className={`flex items-center justify-between gap-3 border-b px-3 py-1.5 text-xs sm:px-4 lg:px-6 ${
+                isObserver
+                  ? "border-amber-500/30 bg-amber-500/10 text-amber-200"
+                  : "border-blue-500/30 bg-blue-500/10 text-blue-200"
+              }`}
+            >
+              <span>
+                {isObserver
+                  ? `👁️ Read-Only Monitor Mode (${gwUser.email}) — Observing live office, tasks & reports.`
+                  : `🛡️ Human Manager (${gwUser.email}) — Department tasks & Ethical Switch active.`}
+              </span>
+              <a
+                href="/gw/logout"
+                className="shrink-0 rounded-md border border-white/20 bg-white/10 px-2 py-0.5 text-[11px] font-medium hover:bg-white/20"
+              >
+                Sign Out
+              </a>
+            </div>
+          )}
 
           {officePackBootstrappingMessage && (
             <div className="border-b border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 sm:px-4 lg:px-6">
@@ -516,6 +554,7 @@ export default function AppMainLayout({
                 onResumeTask={onResumeTask}
                 onOpenTerminal={onOpenTerminal}
                 onOpenMeetingMinutes={onOpenMeetingMinutes}
+                readOnly={isObserver}
               />
             )}
 
@@ -524,6 +563,7 @@ export default function AppMainLayout({
                 agents={managerAgents}
                 departments={managerDepartments}
                 onAgentsChange={onAgentsChange}
+                readOnly={!isAdmin}
                 activeOfficeWorkflowPack={officePackKey}
                 dbBackedOfficePack={isHydratedOfficePack}
                 onSaveOfficePackProfile={async (packKey, profile) => {
@@ -541,7 +581,13 @@ export default function AppMainLayout({
 
             {view === "skills" && <SkillsLibrary agents={agents} />}
 
-            {view === "settings" && (
+            {view === "settings" && !isAdmin && (
+              <div className="mx-auto max-w-xl rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-center text-sm text-amber-200">
+                🔒 Administrator (CEO) access is required for Settings.
+              </div>
+            )}
+
+            {view === "settings" && isAdmin && (
               <SettingsPanel
                 settings={settings}
                 cliStatus={cliStatus}

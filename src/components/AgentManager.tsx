@@ -20,6 +20,7 @@ export default function AgentManager({
   activeOfficeWorkflowPack,
   dbBackedOfficePack = false,
   onSaveOfficePackProfile,
+  readOnly = false,
 }: AgentManagerProps) {
   const { t, locale } = useI18n();
   const isKo = locale.startsWith("ko");
@@ -273,14 +274,16 @@ export default function AgentManager({
   );
 
   const openCreateDept = useCallback(() => {
+    if (readOnly) return;
     setEditDept(null);
     setShowDeptModal(true);
-  }, []);
+  }, [readOnly]);
 
   const openEditDept = useCallback((department: Department) => {
+    if (readOnly) return;
     setEditDept(department);
     setShowDeptModal(true);
-  }, []);
+  }, [readOnly]);
 
   const closeDeptModal = useCallback(() => {
     setShowDeptModal(false);
@@ -484,6 +487,7 @@ export default function AgentManager({
 
   return (
     <div className="mx-auto max-w-4xl space-y-4 sm:space-y-5">
+      {!readOnly && (
       <div className="flex items-center justify-end gap-2">
         <button
           onClick={openCreateDept}
@@ -499,6 +503,7 @@ export default function AgentManager({
           + {tr("신규 채용", "Hire Agent")}
         </button>
       </div>
+      )}
 
       <div
         className="flex gap-1 p-1 rounded-xl"
@@ -572,7 +577,7 @@ export default function AgentManager({
         />
       )}
 
-      {showModal && (
+      {!readOnly && showModal && (
         <AgentFormModal
           isKo={isKo}
           locale={locale}
@@ -587,7 +592,7 @@ export default function AgentManager({
         />
       )}
 
-      {showDeptModal && (
+      {!readOnly && showDeptModal && (
         <DepartmentFormModal
           locale={locale}
           tr={tr}

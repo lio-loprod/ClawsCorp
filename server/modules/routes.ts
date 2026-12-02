@@ -1,4 +1,4 @@
-import { registerClawsCorpRoutes } from "./clawscorp/governance.ts";
+import { registerClawsCorpRbacMiddleware, registerClawsCorpRoutes } from "./clawscorp/governance.ts";
 import type { RuntimeContext, RouteCollabExports, RouteOpsExports } from "../types/runtime-context.ts";
 import { registerRoutesPartA } from "./routes/core.ts";
 import { registerRoutesPartB } from "./routes/collab.ts";
@@ -7,6 +7,7 @@ import { ROUTE_RUNTIME_HELPER_KEYS } from "./runtime-helper-keys.ts";
 
 export function registerApiRoutes(ctx: RuntimeContext): RouteCollabExports & RouteOpsExports {
   const runtime: RuntimeContext = ctx;
+  registerClawsCorpRbacMiddleware(runtime);
 
   Object.assign(runtime, registerRoutesPartB(runtime));
   Object.assign(runtime, registerRoutesPartA(runtime));

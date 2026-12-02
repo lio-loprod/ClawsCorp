@@ -3,3 +3,8 @@
 @import "./styles/index.part03.css";
 @import "./styles/index.part04.css";
 @import "./styles/index.part05.css";
+
+/* ClawsCorp Read-Only Observer UI Guard */
+[data-claw-role="user"] form:has(textarea) {
+  display: none !important;
+}

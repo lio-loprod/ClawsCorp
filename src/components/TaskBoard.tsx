@@ -36,6 +36,7 @@ interface TaskBoardProps {
   onOpenMeetingMinutes?: (taskId: string) => void;
   onMergeTask?: (id: string) => void;
   onDiscardTask?: (id: string) => void;
+  readOnly?: boolean;
 }
 
 export function TaskBoard({
@@ -55,6 +56,7 @@ export function TaskBoard({
   onOpenMeetingMinutes,
   onMergeTask,
   onDiscardTask,
+  readOnly = false,
 }: TaskBoardProps) {
   const { t } = useI18n();
   const [showCreate, setShowCreate] = useState(false);
@@ -195,6 +197,8 @@ export function TaskBoard({
               {hiddenTaskCount}
             </span>
           </button>
+          {!readOnly && (
+          <>
           <button
             onClick={() => setShowBulkHideModal(true)}
             className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 transition hover:bg-slate-800 hover:text-white"
@@ -219,6 +223,8 @@ export function TaskBoard({
           >
             + {t({ ko: "새 업무", en: "New Task", ja: "新規タスク", zh: "新建任务" })}
           </button>
+          </>
+          )}
         </div>
       </div>
 
@@ -269,6 +275,7 @@ export function TaskBoard({
                       departments={departments}
                       taskSubtasks={subtasksByTask[task.id] ?? []}
                       isHiddenTask={hiddenTaskIds.has(task.id)}
+                      readOnly={readOnly}
                       onUpdateTask={onUpdateTask}
                       onDeleteTask={onDeleteTask}
                       onAssignTask={onAssignTask}

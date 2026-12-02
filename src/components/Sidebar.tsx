@@ -11,6 +11,7 @@ interface SidebarProps {
   agents: Agent[];
   settings: CompanySettings;
   connected: boolean;
+  userRole?: string;
 }
 
 const NAV_ITEMS: { view: View; icon: string; sprite?: string }[] = [
@@ -22,7 +23,7 @@ const NAV_ITEMS: { view: View; icon: string; sprite?: string }[] = [
   { view: "settings", icon: "⚙️" },
 ];
 
-export default function Sidebar({ currentView, onChangeView, departments, agents, settings, connected }: SidebarProps) {
+export default function Sidebar({ currentView, onChangeView, departments, agents, settings, connected, userRole = "admin" }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const { t, locale } = useI18n();
   const workingCount = agents.filter((a) => a.status === "working").length;
@@ -77,7 +78,7 @@ export default function Sidebar({ currentView, onChangeView, departments, agents
 
       {/* Navigation */}
       <nav className="flex-1 py-2 space-y-0.5 px-2">
-        {NAV_ITEMS.map((item) => (
+        {NAV_ITEMS.filter((item) => userRole === "admin" || item.view !== "settings").map((item) => (
           <button
             key={item.view}
             onClick={() => onChangeView(item.view)}

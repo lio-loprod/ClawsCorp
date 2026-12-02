@@ -244,3 +244,27 @@ export function registerClawsCorpRoutes(ctx: RuntimeContext): void {
     res.json({ ok: true, task: updated });
   });
 }
+
+
+export function registerClawsCorpRbacMiddleware(ctx: RuntimeContext): void {
+  ctx.app.use("/api", (req, res, next) => {
+    const method = (req.method || "GET").toUpperCase();
+    if (method === "GET" || method === "HEAD" || method === "OPTIONS") return next();
+    const identity = readGwIdentity(req);
+    if (identity.role === "user") {
+      return res.status(403).json({ error: "read_only_observer" });
+    }
+    if (identity.role === "manager" || identity.role === "volunteer") {
+      if (method === "DELETE") {
+        return res.status(403).json({ error: "admin_required" });
+      }
+      if (req.path === "/clawscorp/avatar") {
+        return identity.role === "manager" ? next() : res.status(403).json({ error: "manager_required" });
+      }
+      if (/^\/(settings|api-providers|oauth|cli|company|agents|departments|office|reset|backup)/i.test(req.path)) {
+        return res.status(403).json({ error: "admin_required" });
+      }
+    }
+    return next();
+  });
+}

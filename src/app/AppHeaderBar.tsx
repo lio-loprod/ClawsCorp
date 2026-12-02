@@ -39,6 +39,7 @@ interface AppHeaderBarProps {
   onToggleTheme: () => void;
   onToggleMobileHeaderMenu: () => void;
   onCloseMobileHeaderMenu: () => void;
+  userRole?: string;
 }
 
 export default function AppHeaderBar({
@@ -66,6 +67,7 @@ export default function AppHeaderBar({
   onToggleTheme,
   onToggleMobileHeaderMenu,
   onCloseMobileHeaderMenu,
+  userRole = "admin",
 }: AppHeaderBarProps) {
   return (
     <header
@@ -107,7 +109,7 @@ export default function AppHeaderBar({
           )}
           <span className="truncate">{viewTitle}</span>
         </h1>
-        {officePackControl && (
+        {officePackControl && userRole !== "user" && (
           <label
             className="hidden xl:flex items-center gap-2 rounded-lg px-2 py-1"
             style={{ border: "1px solid var(--th-border)", background: "var(--th-bg-surface)" }}
@@ -139,6 +141,7 @@ export default function AppHeaderBar({
           <span className="sm:hidden">📋</span>
           <span className="hidden sm:inline">📋 {tasksPrimaryLabel}</span>
         </button>
+        {userRole !== "user" && (
         <button
           onClick={onOpenDecisionInbox}
           disabled={decisionInboxLoading}
@@ -153,19 +156,24 @@ export default function AppHeaderBar({
           </span>
           {decisionInboxCount > 0 && <span className="header-decision-badge">{decisionInboxCount}</span>}
         </button>
+        )}
         <button onClick={onOpenAgentStatus} className="header-action-btn header-action-btn-secondary mobile-hidden">
           &#x1F6E0; {agentStatusLabel}
         </button>
         <button onClick={onOpenReportHistory} className="header-action-btn header-action-btn-secondary mobile-hidden">
           {reportLabel}
         </button>
-        <button onClick={onOpenAnnouncement} className="header-action-btn header-action-btn-secondary">
-          <span className="sm:hidden">📢</span>
-          <span className="hidden sm:inline">{announcementLabel}</span>
-        </button>
-        <button onClick={onOpenRoomManager} className="header-action-btn header-action-btn-secondary mobile-hidden">
-          {roomManagerLabel}
-        </button>
+        {userRole === "admin" && (
+          <>
+            <button onClick={onOpenAnnouncement} className="header-action-btn header-action-btn-secondary">
+              <span className="sm:hidden">📢</span>
+              <span className="hidden sm:inline">{announcementLabel}</span>
+            </button>
+            <button onClick={onOpenRoomManager} className="header-action-btn header-action-btn-secondary mobile-hidden">
+              {roomManagerLabel}
+            </button>
+          </>
+        )}
         <button
           onClick={onToggleTheme}
           className="theme-toggle-btn"
