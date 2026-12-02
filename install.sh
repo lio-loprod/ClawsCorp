@@ -132,16 +132,25 @@ env_docker = pathlib.Path(".env.docker")
 env_priv = pathlib.Path(".env.docker.private")
 gw_env = pathlib.Path("gateway/.env")
 
+default_origins = f"{web_url},http://{web_host},http://127.0.0.1:8790"
 if not env_docker.exists():
     shared_token = secrets.token_hex(32)
     oauth_secret = secrets.token_hex(32)
     env_docker.write_text(
-        f"PORT=8790\nOAUTH_ENCRYPTION_SECRET={oauth_secret}\nAPI_AUTH_TOKEN={shared_token}\n",
+        f"HOST=0.0.0.0\nPORT=8790\nOAUTH_ENCRYPTION_SECRET={oauth_secret}\nAPI_AUTH_TOKEN={shared_token}\nALLOWED_ORIGINS={default_origins}\n",
         encoding="utf-8"
     )
     print("  [ok] Created .env.docker")
 else:
     shared_token = read_env_var(env_docker, "API_AUTH_TOKEN", secrets.token_hex(32))
+    existing_origins = read_env_var(env_docker, "ALLOWED_ORIGINS", "")
+    merged = []
+    for o in (existing_origins.split(",") + default_origins.split(",")):
+        o = o.strip()
+        if o and o not in merged:
+            merged.append(o)
+    write_env_var(env_docker, "HOST", "0.0.0.0")
+    write_env_var(env_docker, "ALLOWED_ORIGINS", ",".join(merged))
 
 if not env_priv.exists():
     env_priv.write_text("# Add optional provider API keys here (e.g. OPENAI_API_KEY=...)\n", encoding="utf-8")

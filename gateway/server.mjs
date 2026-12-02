@@ -341,9 +341,15 @@ const server = http.createServer(async (req, res) => {
         return res.end(loginHtml("Failed to wake workspace. Check admin logs."));
       }
 
-      const secureFlag = req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
+      const isHttps =
+        req.headers["x-forwarded-proto"] === "https" ||
+        String(req.headers["origin"] || "").startsWith("https://") ||
+        String(req.headers["referer"] || "").startsWith("https://");
+      const cookieAttrs = isHttps
+        ? "HttpOnly; Path=/; SameSite=None; Secure; Partitioned"
+        : "HttpOnly; Path=/; SameSite=Lax";
       res.writeHead(302, {
-        "Set-Cookie": `claw_gw_session=${signSession(user.email, user.token_version)}; HttpOnly; Path=/; SameSite=Lax${secureFlag}`,
+        "Set-Cookie": `claw_gw_session=${signSession(user.email, user.token_version)}; ${cookieAttrs}`,
         "Location": "/",
       });
       res.end();
@@ -352,8 +358,15 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url === "/gw/logout") {
+    const isHttps =
+      req.headers["x-forwarded-proto"] === "https" ||
+      String(req.headers["origin"] || "").startsWith("https://") ||
+      String(req.headers["referer"] || "").startsWith("https://");
+    const clearAttrs = isHttps
+      ? "HttpOnly; Path=/; Max-Age=0; SameSite=None; Secure; Partitioned"
+      : "HttpOnly; Path=/; Max-Age=0; SameSite=Lax";
     res.writeHead(302, {
-      "Set-Cookie": "claw_gw_session=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax",
+      "Set-Cookie": `claw_gw_session=; ${clearAttrs}`,
       "Location": "/gw/login",
     });
     return res.end();
