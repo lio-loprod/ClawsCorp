@@ -9,10 +9,11 @@ const STATIC_UPSTREAM = (process.env.STATIC_UPSTREAM || "").replace(/\/+$/, "");
 const CLAW_TOKEN = process.env.CLAW_API_TOKEN || process.env.API_AUTH_TOKEN || "";
 const DOCKER_PROXY = process.env.DOCKER_PROXY_URL || "";
 const TENANT_IMAGE = process.env.TENANT_IMAGE || "claw-empire-claw-empire";
-const TENANT_NET = process.env.TENANT_NET || "ai_backend";
+const TENANT_NET = process.env.TENANT_NET || "clawscorp_net";
 const HOST_TENANTS_DIR = process.env.HOST_TENANTS_DIR || "/opt/claw-tenants";
 const IDLE_MS = Number(process.env.IDLE_MINUTES || 30) * 60_000;
 const MAX_ACTIVE = Number(process.env.MAX_ACTIVE_TENANTS || 40);
+const TENANT_MEM_BYTES = Number(process.env.TENANT_MEMORY_MB || 1024) * 1024 * 1024;
 
 fs.mkdirSync("/app/data", { recursive: true });
 
@@ -37,6 +38,7 @@ db.exec(`
     target_url TEXT NOT NULL DEFAULT '',
     container_name TEXT DEFAULT NULL,
     biz_slug TEXT DEFAULT NULL,
+    company_name TEXT DEFAULT NULL,
     role TEXT NOT NULL DEFAULT 'user',
     oracle INTEGER NOT NULL DEFAULT 1,
     active INTEGER NOT NULL DEFAULT 1,
@@ -50,11 +52,12 @@ db.exec(`
 for (const sql of [
   "ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'",
   "ALTER TABLE users ADD COLUMN biz_slug TEXT DEFAULT NULL",
+  "ALTER TABLE users ADD COLUMN company_name TEXT DEFAULT NULL",
 ]) {
   try { db.exec(sql); } catch {}
 }
 
-function loadClawEnv() {
+function loadClawEnv(user) {
   const map = new Map();
   for (const file of ["/etc/claw/env.docker", "/etc/claw/env.docker.private"]) {
     if (!fs.existsSync(file)) continue;
@@ -70,6 +73,12 @@ function loadClawEnv() {
       map.set(k, v);
     }
   }
+  map.set("PORT", "8790");
+  map.set("DB_PATH", "/app/data/claw-empire.sqlite");
+  map.set("LOGS_DIR", "/app/data/logs");
+  if (CLAW_TOKEN && !map.has("API_AUTH_TOKEN")) map.set("API_AUTH_TOKEN", CLAW_TOKEN);
+  if (!map.has("OAUTH_ENCRYPTION_SECRET")) map.set("OAUTH_ENCRYPTION_SECRET", "clawscorp-change-me");
+  if (user?.company_name) map.set("COMPANY_NAME", user.company_name);
   return Array.from(map.entries()).map(([k, v]) => `${k}=${v}`);
 }
 
@@ -139,7 +148,7 @@ async function resolveUpstream(user) {
     }
 
     if (info.status === 404) {
-      for (const sub of ["data", "logs"]) {
+      for (const sub of ["data", "data/logs"]) {
         const p = `/tenants/${folder}/${sub}`;
         fs.mkdirSync(p, { recursive: true });
         fs.chownSync(p, 10001, 10001);
@@ -147,20 +156,17 @@ async function resolveUpstream(user) {
       fs.chownSync(`/tenants/${folder}`, 10001, 10001);
 
       const hostConfig = {
-        Binds: [
-          `${HOST_TENANTS_DIR}/${folder}/data:/app/data`,
-          `${HOST_TENANTS_DIR}/${folder}/logs:/app/logs`,
-        ],
-        Memory: 536870912,
+        Binds: [`${HOST_TENANTS_DIR}/${folder}/data:/app/data`],
+        Memory: TENANT_MEM_BYTES,
         NanoCpus: 1000000000,
         RestartPolicy: { Name: "unless-stopped" },
         NetworkMode: TENANT_NET,
+        ExtraHosts: ["host.docker.internal:host-gateway"],
       };
-      if (user.oracle === 1) hostConfig.ExtraHosts = ["host.docker.internal:host-gateway"];
 
       const created = await dockerReq(`/containers/create?name=${cname}`, "POST", {
         Image: TENANT_IMAGE,
-        Env: loadClawEnv(),
+        Env: loadClawEnv(user),
         HostConfig: hostConfig,
       });
       if (created.status >= 400) throw new Error(`Create failed: ${JSON.stringify(created.data)}`);
@@ -249,7 +255,7 @@ function authenticate(req) {
   try {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
     if (!data.email || Date.now() > data.exp) return null;
-    const row = db.prepare("SELECT id, email, container_name, biz_slug, role, oracle, active, token_version FROM users WHERE email = ?").get(data.email);
+    const row = db.prepare("SELECT id, email, container_name, biz_slug, company_name, role, oracle, active, token_version FROM users WHERE email = ?").get(data.email);
     if (!row || row.active !== 1 || row.token_version !== data.tv) return null;
     return row;
   } catch {
@@ -389,5 +395,5 @@ server.on("upgrade", async (req, socket, head) => {
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`[claw-gateway v2.3] listening on :${PORT} (mode=${STATIC_UPSTREAM ? "single-office" : "multi-tenant"})`);
+  console.log(`[claw-gateway v2.4] listening on :${PORT} (mode=${STATIC_UPSTREAM ? "single-office" : "multi-tenant"})`);
 });

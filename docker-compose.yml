@@ -1,4 +1,18 @@
 services:
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    container_name: claw-docker-proxy
+    restart: unless-stopped
+    security_opt:
+      - label:disable
+    environment:
+      CONTAINERS: 1
+      POST: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - gw_socket_net
+
   claw-empire:
     build:
       context: .
@@ -6,6 +20,7 @@ services:
       args:
         APP_UID: 10001
         APP_GID: 10001
+    image: claw-empire-claw-empire
     container_name: claw-empire
     restart: unless-stopped
     env_file:
@@ -35,21 +50,36 @@ services:
     container_name: claw-gateway
     restart: unless-stopped
     depends_on:
+      - docker-proxy
       - claw-empire
     env_file:
       - path: ./gateway/.env
         required: false
     environment:
       PORT: "8789"
-      STATIC_UPSTREAM: http://claw-empire:8790
+      DOCKER_PROXY_URL: http://docker-proxy:2375
+      TENANT_IMAGE: claw-empire-claw-empire
+      TENANT_NET: clawscorp_net
+      HOST_TENANTS_DIR: ${HOST_TENANTS_DIR:-/opt/claw-tenants}
+      IDLE_MINUTES: "30"
+      MAX_ACTIVE_TENANTS: "40"
+      TENANT_MEMORY_MB: "1024"
       CLAW_API_TOKEN: ${CLAW_API_TOKEN:-clawscorp-gateway-token}
     ports:
       - "${GATEWAY_BIND:-127.0.0.1:8789}:8789"
     volumes:
       - ./gateway/data:/app/data
+      - ${HOST_TENANTS_DIR:-/opt/claw-tenants}:/tenants
+      - ./.env.docker:/etc/claw/env.docker:ro
+      - ./.env.docker.private:/etc/claw/env.docker.private:ro
     networks:
+      - gw_socket_net
       - clawscorp_net
 
 networks:
+  gw_socket_net:
+    driver: bridge
+    internal: true
   clawscorp_net:
+    name: clawscorp_net
     driver: bridge

@@ -14,6 +14,7 @@ db.exec(`
     target_url TEXT NOT NULL DEFAULT '',
     container_name TEXT DEFAULT NULL,
     biz_slug TEXT DEFAULT NULL,
+    company_name TEXT DEFAULT NULL,
     role TEXT NOT NULL DEFAULT 'user',
     oracle INTEGER NOT NULL DEFAULT 1,
     active INTEGER NOT NULL DEFAULT 1,
@@ -29,6 +30,7 @@ const cols = new Set(db.prepare("PRAGMA table_info(users)").all().map((c) => c.n
 const migrations = [
   ["container_name", "ALTER TABLE users ADD COLUMN container_name TEXT DEFAULT NULL"],
   ["biz_slug", "ALTER TABLE users ADD COLUMN biz_slug TEXT DEFAULT NULL"],
+  ["company_name", "ALTER TABLE users ADD COLUMN company_name TEXT DEFAULT NULL"],
   ["role", "ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'"],
   ["oracle", "ALTER TABLE users ADD COLUMN oracle INTEGER NOT NULL DEFAULT 1"],
   ["token_version", "ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 1"],
@@ -48,7 +50,7 @@ function hashPassword(password) {
 
 function prepTenantDirs(folder) {
   if (!fs.existsSync("/tenants")) return;
-  for (const sub of ["data", "logs"]) {
+  for (const sub of ["data", "data/logs"]) {
     const p = `/tenants/${folder}/${sub}`;
     fs.mkdirSync(p, { recursive: true });
     fs.chownSync(p, 10001, 10001);
@@ -64,6 +66,7 @@ if (cmd === "add" && args[0] && args[1]) {
   const flags = args.slice(2);
   let customContainer = null;
   let bizSlug = null;
+  let companyName = null;
   let role = "user";
   let oracle = 1;
 
@@ -71,6 +74,7 @@ if (cmd === "add" && args[0] && args[1]) {
     if (f.startsWith("--oracle=")) oracle = Number(f.split("=")[1]) ? 1 : 0;
     else if (f.startsWith("--container=")) customContainer = f.split("=")[1];
     else if (f.startsWith("--biz=")) bizSlug = f.split("=")[1].trim().toLowerCase();
+    else if (f.startsWith("--company=")) companyName = f.slice(10).trim();
     else if (f.startsWith("--role=")) role = f.split("=")[1].trim().toLowerCase();
     else if (VALID_ROLES.has(f.trim().toLowerCase())) role = f.trim().toLowerCase();
     else if (!f.startsWith("--")) customContainer = f;
@@ -88,22 +92,23 @@ if (cmd === "add" && args[0] && args[1]) {
       UPDATE users
       SET password_hash=?, role=?, oracle=?, active=1, token_version=token_version+1, failed_attempts=0, locked_until=0,
           container_name=COALESCE(?, container_name),
-          biz_slug=COALESCE(?, biz_slug)
+          biz_slug=COALESCE(?, biz_slug),
+          company_name=COALESCE(?, company_name)
       WHERE email=?
-    `).run(hashPassword(password), role, oracle, nextContainer, bizSlug, email);
+    `).run(hashPassword(password), role, oracle, nextContainer, bizSlug, companyName, email);
     const cname = nextContainer || `claw-t-${existing.id}`;
     if (!customContainer) prepTenantDirs(bizSlug || existing.biz_slug || `t-${existing.id}`);
-    console.log(`Updated: ${email} role=${role} -> ${cname} (oracle=${oracle})`);
+    console.log(`Updated: ${email} role=${role} -> ${cname}`);
   } else {
     const info = db.prepare(`
-      INSERT INTO users (email, password_hash, target_url, container_name, biz_slug, role, oracle)
-      VALUES (?, ?, '', ?, ?, ?, ?)
-    `).run(email, hashPassword(password), customContainer, bizSlug, role, oracle);
+      INSERT INTO users (email, password_hash, target_url, container_name, biz_slug, company_name, role, oracle)
+      VALUES (?, ?, '', ?, ?, ?, ?, ?)
+    `).run(email, hashPassword(password), customContainer, bizSlug, companyName, role, oracle);
     const id = info.lastInsertRowid;
     const cname = customContainer || (bizSlug ? `claw-biz-${bizSlug}` : `claw-t-${id}`);
     db.prepare("UPDATE users SET container_name=?, target_url=? WHERE id=?").run(cname, `http://${cname}:8790`, id);
     if (!customContainer) prepTenantDirs(bizSlug || `t-${id}`);
-    console.log(`Created: ${email} role=${role} -> ${cname} (oracle=${oracle})`);
+    console.log(`Created: ${email} role=${role} -> ${cname}`);
   }
 } else if (cmd === "role" && args[0] && args[1]) {
   const email = args[0].trim().toLowerCase();
@@ -129,22 +134,16 @@ if (cmd === "add" && args[0] && args[1]) {
   const email = args[0].trim().toLowerCase();
   db.prepare("UPDATE users SET active=1, failed_attempts=0, locked_until=0 WHERE email=?").run(email);
   console.log(`Enabled: ${email}`);
-} else if (cmd === "oracle" && args[0] && args[1] !== undefined) {
-  const email = args[0].trim().toLowerCase();
-  const val = Number(args[1]) ? 1 : 0;
-  db.prepare("UPDATE users SET oracle=? WHERE email=?").run(val, email);
-  console.log(`Set oracle=${val} for ${email}`);
 } else if (cmd === "list") {
   console.table(
-    db.prepare("SELECT id, email, role, container_name, biz_slug, oracle, active, token_version, failed_attempts, last_login_at FROM users ORDER BY id").all()
+    db.prepare("SELECT id, email, role, company_name, biz_slug, container_name, active, last_login_at FROM users ORDER BY id").all()
   );
 } else {
   console.log(`Usage:
-  node users.mjs add <email> <password> [--role=admin|manager|volunteer|user] [--container=claw-empire] [--biz=slug] [--oracle=1|0]
+  node users.mjs add <email> <password> [--role=admin|manager|volunteer|user] [--biz=slug] [--company="Name"] [--container=claw-empire]
   node users.mjs role <email> <admin|manager|volunteer|user>
   node users.mjs passwd <email> <new_password>
   node users.mjs disable <email>
   node users.mjs enable <email>
-  node users.mjs oracle <email> <1|0>
   node users.mjs list`);
 }

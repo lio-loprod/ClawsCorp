@@ -11,11 +11,11 @@ gen_secret() {
   fi
 }
 
-mkdir -p data gateway/data
-chown -R 10001:10001 data 2>/dev/null || true
+mkdir -p data gateway/data /opt/claw-tenants
+chown -R 10001:10001 data /opt/claw-tenants 2>/dev/null || true
 
 if command -v selinuxenabled >/dev/null 2>&1 && selinuxenabled && command -v chcon >/dev/null 2>&1; then
-  chcon -Rt container_file_t data gateway/data 2>/dev/null || true
+  chcon -Rt container_file_t data gateway/data /opt/claw-tenants 2>/dev/null || true
 fi
 
 SHARED_TOKEN="$(gen_secret)"
