@@ -4,7 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 FORCE_REBUILD="${1:-}"
 
-python3 - "$FORCE_REBUILD" <<'PYEOF'
+TMP_PY="$(mktemp /tmp/clawscorp-install.XXXXXX.py)"
+trap 'rm -f "$TMP_PY"' EXIT
+
+cat <<'PYEOF' > "$TMP_PY"
 import os, pathlib, re, secrets, string, subprocess, sys, time, urllib.parse, urllib.request
 try:
     import readline
@@ -276,3 +279,5 @@ docker logs -f {cname}
 =====================================================================
 """)
 PYEOF
+
+python3 "$TMP_PY" "$FORCE_REBUILD"
