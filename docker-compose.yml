@@ -14,6 +14,7 @@ services:
       - gw_socket_net
 
   claw-empire:
+    profiles: ["standalone"]
     build:
       context: .
       dockerfile: Dockerfile
@@ -51,7 +52,6 @@ services:
     restart: unless-stopped
     depends_on:
       - docker-proxy
-      - claw-empire
     env_file:
       - path: ./gateway/.env
         required: false

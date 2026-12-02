@@ -57,9 +57,9 @@ Browser ──► Reverse Proxy (TLS) ──► claw-gateway (:8789)
 
 ---
 
-## Quick Start (Fresh Install — Full Stack)
+## Quick Start (Fresh Install & Multi-Corp Provisioner)
 
-ClawsCorp bundles the core AI office, 3-role RBAC gateway (`gateway/`), and multi-tenant Docker Compose stack in one repository:
+ClawsCorp bundles the core AI office, 3-role RBAC gateway (`gateway/`), and multi-tenant Docker engine in one repository. One unified script handles **both** initial server installation and spinning up additional isolated Corps:
 
 ~~~bash
 git clone https://github.com/lio-loprod/ClawsCorp.git /opt/claw-empire
@@ -67,30 +67,24 @@ cd /opt/claw-empire
 ./install.sh
 ~~~
 
-`./install.sh` generates fresh secrets (`.env.docker`, `gateway/.env`), sets up `/opt/claw-tenants` with SELinux contexts, builds both containers, and prompts you to create your primary **CEO (`admin`)** login.
-
----
-
-## Provision Additional Isolated Corps (Same Server)
-
-Spin up a brand-new Corp on the same server in 30 seconds:
-
-~~~bash
-cd /opt/claw-empire
-./new-corp.sh
-~~~
-
-`./new-corp.sh` asks for:
+`./install.sh` lands directly in an interactive setup asking only:
 1. **Company Name** + editable auto-generated **Slug**
 2. **CEO Email**
 3. **Webserver URL** (e.g., `https://claw.augmentedintelligent.org`)
 4. **Server Tenants Path** (default `/opt/claw-tenants`, FHS-compliant for RHEL/Rocky 9)
 
-It automatically provisions the isolated container (`claw-biz-<slug>`), generates a secure CEO password, wakes & verifies login, and outputs ready-to-paste **Apache/Nginx proxy snippets** plus Manager/Observer commands:
+It automatically generates secrets, builds/starts the multi-tenant gateway (`claw-docker-proxy` + `claw-gateway`), provisions and wakes the isolated Corp container (`claw-biz-<slug>`), and prints your ready-to-save login/logout links, Apache/Nginx proxy snippets, and Manager/Observer commands:
 
 ~~~bash
+# Add a Department Human Manager or Read-Only Observer to a Corp:
 docker exec claw-gateway node users.mjs add smith@example.com '<PASS>' --role=manager --biz=<slug> --company="Company Name"
 docker exec claw-gateway node users.mjs add viewer@example.com '<PASS>' --role=user --biz=<slug> --company="Company Name"
+
+# Provision another isolated Corp on the same server (takes ~3s):
+./install.sh
+
+# Force image rebuild after pulling updates:
+./install.sh --rebuild
 ~~~
 
 ---
