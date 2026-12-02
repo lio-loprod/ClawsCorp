@@ -32,8 +32,6 @@ services:
     environment:
       DB_PATH: /app/data/claw-empire.sqlite
       LOGS_DIR: /app/data/logs
-      OAUTH_ENCRYPTION_SECRET: ${OAUTH_ENCRYPTION_SECRET:-clawscorp-change-me}
-      API_AUTH_TOKEN: ${CLAW_API_TOKEN:-clawscorp-gateway-token}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -64,7 +62,6 @@ services:
       IDLE_MINUTES: "30"
       MAX_ACTIVE_TENANTS: "40"
       TENANT_MEMORY_MB: "1024"
-      CLAW_API_TOKEN: ${CLAW_API_TOKEN:-clawscorp-gateway-token}
     ports:
       - "${GATEWAY_BIND:-127.0.0.1:8789}:8789"
     volumes:

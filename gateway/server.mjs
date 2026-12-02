@@ -6,7 +6,16 @@ import httpProxy from "http-proxy";
 
 const PORT = Number(process.env.PORT || 8789);
 const STATIC_UPSTREAM = (process.env.STATIC_UPSTREAM || "").replace(/\/+$/, "");
-const CLAW_TOKEN = process.env.CLAW_API_TOKEN || process.env.API_AUTH_TOKEN || "";
+function readEnvFileVar(file, key) {
+  if (!fs.existsSync(file)) return "";
+  for (const raw of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#") || !line.startsWith(key + "=")) continue;
+    return line.slice(key.length + 1).trim().replace(/^['"]|['"]$/g, "");
+  }
+  return "";
+}
+const CLAW_TOKEN = process.env.CLAW_API_TOKEN || process.env.API_AUTH_TOKEN || readEnvFileVar("/etc/claw/env.docker", "API_AUTH_TOKEN");
 const DOCKER_PROXY = process.env.DOCKER_PROXY_URL || "";
 const TENANT_IMAGE = process.env.TENANT_IMAGE || "claw-empire-claw-empire";
 const TENANT_NET = process.env.TENANT_NET || "clawscorp_net";
