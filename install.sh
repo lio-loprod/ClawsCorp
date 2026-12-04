@@ -222,6 +222,19 @@ except urllib.error.HTTPError as e:
 except Exception as e:
     wake_status = f"WARN ({e})"
 
+DEFAULT_OLLAMA_MODEL = "16384-voytas26/openclaw-qwen3vl-8b-opt:latest"
+OLLAMA_URL = "http://host.docker.internal:11434/v1"
+
+print(f"{BLUE}▶ Assigning default Ollama provider & model ({DEFAULT_OLLAMA_MODEL}) to all AI agents...{RESET}")
+subprocess.run(["./assign-model.sh", DEFAULT_OLLAMA_MODEL, slug], check=False)
+
+ollama_reach = subprocess.run(
+    ["docker", "exec", "claw-gateway", "node", "-e",
+     "fetch('http://host.docker.internal:11434/api/tags').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"],
+    capture_output=True, check=False
+).returncode == 0
+ollama_status = "REACHABLE (Ready)" if ollama_reach else "NOT REACHABLE (Run ./setup-ollama.sh or open port 11434/tcp)"
+
 proto_header_apache = '    RequestHeader set X-Forwarded-Proto "https"\n' if is_https else ""
 proto_header_nginx = "https" if is_https else "$scheme"
 ceo_domain = ceo_email.split("@", 1)[1]
@@ -262,6 +275,18 @@ docker exec claw-gateway node users.mjs list
 
 # Container Logs:
 docker logs -f {cname}
+
+--- 🤖 Default Ollama LLM Connection (Pre-Configured) ---
+Provider ID  : ollama-local (type: ollama)
+Base URL     : {OLLAMA_URL}
+Model        : {DEFAULT_OLLAMA_MODEL}
+Status       : {ollama_status}
+
+# Re-apply or switch model for all AI agents in this Corp (or 'all' Corps):
+cd /opt/claw-empire && ./assign-model.sh {DEFAULT_OLLAMA_MODEL} {slug}
+
+# If Ollama isn't installed yet or unreachable from Docker (sets OLLAMA_HOST=0.0.0.0:11434 + firewalld):
+cd /opt/claw-empire && ./setup-ollama.sh {DEFAULT_OLLAMA_MODEL}
 
 --- 🌐 Apache 2.4 / ISPConfig VHost Snippet ({web_host}) ---
 (Required modules: proxy, proxy_http, proxy_wstunnel, rewrite, headers)

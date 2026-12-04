@@ -89,6 +89,23 @@ docker exec claw-gateway node users.mjs add viewer@example.com '<PASS>' --role=u
 
 ---
 
+## Local LLM Setup (Ollama + Bulk Model Assignment)
+
+Every Corp provisioned by `./install.sh` is automatically pre-configured with `ollama-local` (`http://host.docker.internal:11434/v1`) and `16384-voytas26/openclaw-qwen3vl-8b-opt:latest` assigned to all AI agents.
+
+On a fresh server without Ollama yet, or to switch models across all agents in one command:
+
+~~~bash
+# Optional: install Ollama, bind 0.0.0.0:11434, open firewalld 11434/tcp,
+# pull voytas26/openclaw-qwen3vl-8b-opt:latest & create the 16384-ctx tag (0 extra GB)
+./setup-ollama.sh 16384-voytas26/openclaw-qwen3vl-8b-opt:latest
+
+# Bulk-assign a model to ALL AI agents across one Corp slug or 'all'
+./assign-model.sh 16384-voytas26/openclaw-qwen3vl-8b-opt:latest all
+~~~
+
+---
+
 ## Governance API Extensions
 
 | Endpoint | Method | Role | Description |
