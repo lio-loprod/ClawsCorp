@@ -229,7 +229,7 @@ print(f"{BLUE}▶ Assigning default Ollama provider & model ({DEFAULT_OLLAMA_MOD
 subprocess.run(["./assign-model.sh", DEFAULT_OLLAMA_MODEL, slug], check=False)
 
 ollama_reach = subprocess.run(
-    ["docker", "exec", "claw-gateway", "node", "-e",
+    ["docker", "exec", cname, "node", "-e",
      "fetch('http://host.docker.internal:11434/api/tags').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"],
     capture_output=True, check=False
 ).returncode == 0

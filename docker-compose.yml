@@ -48,6 +48,8 @@ services:
       dockerfile: Dockerfile
     container_name: claw-gateway
     restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - docker-proxy
     env_file:
