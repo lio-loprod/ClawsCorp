@@ -222,7 +222,7 @@ except urllib.error.HTTPError as e:
 except Exception as e:
     wake_status = f"WARN ({e})"
 
-DEFAULT_OLLAMA_MODEL = "16384-voytas26/openclaw-qwen3vl-8b-opt:latest"
+DEFAULT_OLLAMA_MODEL = "voytas26/openclaw-qwen3vl-8b-opt:latest"
 OLLAMA_URL = "http://host.docker.internal:11434/v1"
 
 print(f"{BLUE}▶ Assigning default Ollama provider & model ({DEFAULT_OLLAMA_MODEL}) to all AI agents...{RESET}")
