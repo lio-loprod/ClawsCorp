@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-MODEL="${1:-voytas26/openclaw-qwen3vl-8b-opt:latest}"
+MODEL="${1:-nandhank/qwen3.5-abliterated-truthful:9b}"
 TARGET_SLUG="${2:-all}"
 
 TENANTS_DIR="/opt/claw-tenants"

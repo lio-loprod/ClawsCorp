@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-MODEL="${1:-voytas26/openclaw-qwen3vl-8b-opt:latest}"
+MODEL="${1:-nandhank/qwen3.5-abliterated-truthful:9b}"
 
 echo "=== ClawsCorp Ollama Setup ==="
 
